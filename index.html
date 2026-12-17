@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Processos — PGM SJM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=9">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <span id="toastMessage">Mensagem de sucesso</span>
+    </div>
+
+    <!-- Login Screen (Editorial Split-Screen) -->
+    <div id="loginScreen" class="screen auth-screen">
+        <div class="auth-shell fade-in">
+            <div class="auth-showcase">
+                <div class="auth-showcase-top">
+                    <div class="auth-logo-card">
+                        <img src="logo.png" alt="Prefeitura de São João de Meriti" class="auth-logo">
+                    </div>
+                    <div class="auth-tag">
+                        <i class="ri-government-line"></i> Procuradoria Geral do Município
+                    </div>
+                    <h2>Gestão de Processos Administrativos</h2>
+                    <p>Plataforma institucional para protocolo, rastreamento de movimentações, apensos e controle de prazos com agilidade e precisão.</p>
+                </div>
+                <div class="auth-features">
+                    <div class="auth-feature-pill">
+                        <span class="auth-feature-dot auth-feature-dot--gold"><i class="ri-search-eye-line"></i></span>
+                        <span>Consulta rápida por número de PA ou apenso</span>
+                    </div>
+                    <div class="auth-feature-pill">
+                        <span class="auth-feature-dot auth-feature-dot--emerald"><i class="ri-bar-chart-grouped-line"></i></span>
+                        <span>Painel gerencial com indicadores e prazos</span>
+                    </div>
+                    <div class="auth-feature-pill">
+                        <span class="auth-feature-dot auth-feature-dot--sky"><i class="ri-file-list-3-line"></i></span>
+                        <span>Relatórios exportáveis em PDF e Excel</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-panel">
+                <div class="auth-header">
+                    <div class="auth-panel-top">
+                        <span class="auth-header-eyebrow">Acesso ao Sistema</span>
+                        <button type="button" id="loginThemeToggle" class="btn btn-outline auth-theme-toggle" title="Alternar Tema" aria-label="Alternar modo claro e escuro">
+                            <i class="ri-moon-line" id="loginThemeIcon"></i>
+                            <span id="loginThemeLabel">Modo Escuro</span>
+                        </button>
+                    </div>
+                    <h1>Controle de Processos</h1>
+                    <p>Entre com suas credenciais para iniciar sua sessão.</p>
+                </div>
+                <form id="loginForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="username">Usuário</label>
+                        <div class="input-wrapper">
+                            <i class="ri-user-line"></i>
+                            <input type="text" id="username" required placeholder="Digite seu usuário">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Senha</label>
+                        <div class="input-wrapper">
+                            <i class="ri-lock-line"></i>
+                            <input type="password" id="password" required placeholder="Digite sua senha">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span>Entrar no Sistema</span>
+                        <i class="ri-arrow-right-line"></i>
+                    </button>
+                </form>
+                <div class="auth-panel-footer">
+                    <i class="ri-shield-check-line text-success"></i>
+                    <span>Prefeitura Municipal de São João de Meriti · SysPA</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="appScreen" class="screen app-layout hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand-plate">
+                    <img src="logo.png" alt="Prefeitura SJM" class="sidebar-logo">
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <span class="sidebar-section-label">Menu Principal</span>
+                <ul>
+                    <li id="navPrincipalLi">
+                        <a href="#" class="nav-link active" data-target="view-principal">
+                            <i class="ri-home-5-line"></i> <span>Principal</span>
+                        </a>
+                    </li>
+                    <li id="navDashboardLi">
+                        <a href="#" class="nav-link" data-target="view-dashboard">
+                            <i class="ri-dashboard-3-line"></i> <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li id="navInsercaoLi">
+                        <a href="#" class="nav-link" data-target="view-insercao">
+                            <i class="ri-add-circle-line"></i> <span>Inserção</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" data-target="view-consulta">
+                            <i class="ri-search-line"></i> <span>Consulta</span>
+                        </a>
+                    </li>
+                    <li id="navBaixaLi">
+                        <a href="#" class="nav-link" data-target="view-baixa">
+                            <i class="ri-checkbox-circle-line"></i> <span>Baixa</span>
+                        </a>
+                    </li>
+                    <li id="navRelatoriosLi">
+                        <a href="#" class="nav-link" data-target="view-relatorios">
+                            <i class="ri-file-chart-line"></i> <span>Relatórios</span>
+                        </a>
+                    </li>
+                    <li id="navUsuariosLi" style="display: none;">
+                        <a href="#" class="nav-link" data-target="view-usuarios" id="navUsuarios">
+                            <i class="ri-user-settings-line"></i> <span>Usuários</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="avatar"><i class="ri-user-fill"></i></div>
+                    <span id="loggedUserName">Usuário</span>
+                </div>
+                <a href="#" id="btnTrocarSenha" class="sidebar-action-link sidebar-action-link--primary">
+                    <i class="ri-lock-password-line"></i> <span>Trocar Senha</span>
+                </a>
+                <a href="#" id="btnLogout" class="sidebar-action-link sidebar-action-link--danger">
+                    <i class="ri-logout-box-r-line"></i> <span>Sair</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="mobile-toggle" id="mobileToggle">
+                        <i class="ri-menu-line"></i>
+                    </div>
+                    <h2 id="pageTitle" class="page-title">Principal</h2>
+                </div>
+                <div class="topbar-right">
+                    <button id="themeToggle" class="btn btn-outline btn-theme-toggle" title="Alternar Tema">
+                        <i class="ri-moon-line" id="themeIcon"></i>
+                    </button>
+                    <div class="time-display" id="timeDisplay">--:--</div>
+                </div>
+            </header>
+
+            <div class="content-area">
+
+                <!-- View: Principal -->
+                <section id="view-principal" class="view-section active fade-in-up">
+                    <div class="principal-container">
+                        <div class="principal-hero">
+                            <div class="principal-hero-inner">
+                                <div class="principal-logo-wrap">
+                                    <img src="logo.png" alt="Prefeitura SJM" class="principal-logo">
+                                </div>
+                                <div class="principal-badge">
+                                    <i class="ri-scales-3-line"></i> Procuradoria Geral do Município · SJM
+                                </div>
+                                <h1 class="principal-title">SISTEMA DE CONTROLE DE PROCESSOS</h1>
+                                <h2 class="principal-subtitle">PROCURADORIA GERAL DO MUNICÍPIO DE SÃO JOÃO DE MERITI</h2>
+                            </div>
+                        </div>
+
+                        <div class="quick-actions-grid" id="quickActionsGrid">
+                            <button type="button" class="quick-action-card quick-action-card--indigo" data-quick-target="view-consulta">
+                                <div class="quick-action-icon"><i class="ri-search-2-line"></i></div>
+                                <h4>Consultar PAs</h4>
+                                <p>Localize processos por número, destinatário, status ou apensos vinculados.</p>
+                                <span class="quick-action-arrow">Acessar consulta <i class="ri-arrow-right-s-line"></i></span>
+                            </button>
+
+                            <button type="button" class="quick-action-card quick-action-card--emerald" data-quick-target="view-insercao">
+                                <div class="quick-action-icon"><i class="ri-file-add-line"></i></div>
+                                <h4>Registrar Envio</h4>
+                                <p>Cadastre novos Processos Administrativos com destino e apensos.</p>
+                                <span class="quick-action-arrow">Nova inserção <i class="ri-arrow-right-s-line"></i></span>
+                            </button>
+
+                            <button type="button" class="quick-action-card quick-action-card--orange" data-quick-target="view-baixa">
+                                <div class="quick-action-icon"><i class="ri-checkbox-multiple-line"></i></div>
+                                <h4>Dar Baixa em PA</h4>
+                                <p>Registre o retorno, devolução e arquivamento de processos em aberto.</p>
+                                <span class="quick-action-arrow">Registrar baixa <i class="ri-arrow-right-s-line"></i></span>
+                            </button>
+
+                            <button type="button" class="quick-action-card quick-action-card--blue" data-quick-target="view-dashboard">
+                                <div class="quick-action-icon"><i class="ri-pie-chart-2-line"></i></div>
+                                <h4>Painel Gerencial</h4>
+                                <p>Acompanhe indicadores mensais, status e setores com maior volume.</p>
+                                <span class="quick-action-arrow">Ver indicadores <i class="ri-arrow-right-s-line"></i></span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Dashboard -->
+                <section id="view-dashboard" class="view-section hidden fade-in-up">
+                    <!-- Executive Toolbar -->
+                    <div class="exec-toolbar">
+                        <div class="exec-toolbar-copy">
+                            <span class="exec-toolbar-eyebrow">Visão Executiva</span>
+                            <h2>Painel Estratégico de Processos</h2>
+                            <p>Eficiência operacional, cumprimento de SLA e mapa de gargalos em tempo real.</p>
+                        </div>
+                        <div class="exec-toolbar-actions">
+                            <select id="dashPeriodFilter" class="exec-period-select" aria-label="Filtrar período do dashboard">
+                                <option value="all">Todo o Período</option>
+                                <option value="30d">Últimos 30 dias</option>
+                                <option value="90d">Últimos 90 dias</option>
+                                <option value="365d">Últimos 12 meses</option>
+                            </select>
+                            <button type="button" id="btnDashRefresh" class="btn btn-outline btn-sm">
+                                <i class="ri-refresh-line"></i> Atualizar
+                            </button>
+                            <button type="button" id="btnDashExportPDF" class="btn btn-primary btn-sm">
+                                <i class="ri-file-pdf-line"></i> Exportar Resumo PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Executive Pulse Strip -->
+                    <div id="execPulseBanner" class="exec-pulse-banner exec-pulse-banner--ok">
+                        <div class="exec-pulse-main">
+                            <span id="execPulseDot" class="exec-pulse-dot"></span>
+                            <p id="execSummaryText">Analisando indicadores operacionais e prazos de atendimento...</p>
+                        </div>
+                        <button type="button" id="btnDashGoAtrasados" class="btn btn-outline btn-sm exec-pulse-action">
+                            <i class="ri-alarm-warning-line"></i> Ver Atrasados
+                        </button>
+                    </div>
+
+                    <!-- 6-Card Executive KPI Grid -->
+                    <div class="exec-kpi-grid">
+                        <div class="kpi-card kpi-card--blue">
+                            <div class="kpi-icon text-primary"><i class="ri-folder-open-fill"></i></div>
+                            <div class="kpi-info">
+                                <h4>Total de PAs</h4>
+                                <h2 id="kpiTotalPA">0</h2>
+                                <span id="kpiTotalSub" class="kpi-sub">-- nos últimos 30 dias</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-card--amber">
+                            <div class="kpi-icon text-warning"><i class="ri-time-line"></i></div>
+                            <div class="kpi-info">
+                                <h4>Em Andamento</h4>
+                                <h2 id="kpiAndamento">0</h2>
+                                <span id="kpiAndamentoSub" class="kpi-sub">0% da carteira ativa</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-card--emerald">
+                            <div class="kpi-icon text-success"><i class="ri-checkbox-circle-fill"></i></div>
+                            <div class="kpi-info">
+                                <h4>Finalizados</h4>
+                                <h2 id="kpiFinalizados">0</h2>
+                                <span id="kpiFinalizadosSub" class="kpi-sub">Baixas concluídas no recorte</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-card--indigo">
+                            <div class="kpi-icon kpi-icon--indigo"><i class="ri-percent-line"></i></div>
+                            <div class="kpi-info">
+                                <div class="kpi-header-row">
+                                    <h4>Taxa de Resolução</h4>
+                                    <span id="kpiTaxaBadge" class="kpi-health-pill kpi-health-pill--good">Estável</span>
+                                </div>
+                                <h2 id="kpiTaxaResolucao">0%</h2>
+                                <div class="kpi-progress-track">
+                                    <div id="kpiTaxaBar" class="kpi-progress-fill" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-card--teal">
+                            <div class="kpi-icon kpi-icon--teal"><i class="ri-timer-flash-line"></i></div>
+                            <div class="kpi-info">
+                                <h4>Tempo Médio de Baixa</h4>
+                                <h2 id="kpiTempoMedio">--</h2>
+                                <span id="kpiTempoSub" class="kpi-sub">Meta SLA: ≤ 10 dias</span>
+                            </div>
+                        </div>
+
+                        <div id="kpiCriticosCard" class="kpi-card kpi-card--rose kpi-card--interactive" title="Clique para abrir o relatório de PAs atrasados">
+                            <div class="kpi-icon kpi-icon--rose"><i class="ri-alarm-warning-fill"></i></div>
+                            <div class="kpi-info">
+                                <h4>Críticos (&gt; 10 dias)</h4>
+                                <h2 id="kpiCriticos">0</h2>
+                                <span id="kpiCriticosSub" class="kpi-sub">0% dos processos em aberto</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics & Watchlist Grid -->
+                    <div class="dashboard-grid">
+                        <!-- Row 1: Entradas vs Baixas (7 cols) + SLA Aging (5 cols) -->
+                        <div class="chart-card chart-span-7 card--blue">
+                            <div class="card-header flex-header">
+                                <div class="card-title-row">
+                                    <span class="card-icon-badge card-icon-badge--blue"><i class="ri-bar-chart-2-line"></i></span>
+                                    <div>
+                                        <h3>Fluxo Operacional (Entradas vs. Baixas)</h3>
+                                        <p class="text-muted">Ritmo mensal de novos registros versus conclusões no período</p>
+                                    </div>
+                                </div>
+                                <span id="dashNetFlowBadge" class="net-flow-pill net-flow-pill--neutral">Saldo: 0</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-canvas-wrap">
+                                    <canvas id="chartEvolucao"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-card chart-span-5 card--amber">
+                            <div class="card-header">
+                                <div class="card-title-row">
+                                    <span class="card-icon-badge card-icon-badge--amber"><i class="ri-hourglass-2-line"></i></span>
+                                    <div>
+                                        <h3>Saúde do SLA (Em Aberto)</h3>
+                                        <p class="text-muted">Distribuição por tempo de espera</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-canvas-wrap">
+                                    <canvas id="chartAging"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Status Doughnut (4 cols) + Sector Performance Matrix (8 cols) -->
+                        <div class="chart-card chart-span-4 card--emerald">
+                            <div class="card-header flex-header">
+                                <div class="card-title-row">
+                                    <span class="card-icon-badge card-icon-badge--emerald"><i class="ri-donut-chart-line"></i></span>
+                                    <div>
+                                        <h3>PAs por Status</h3>
+                                        <p class="text-muted">Proporção geral da carteira</p>
+                                    </div>
+                                </div>
+                                <span id="dashApensosBadge" class="apensos-pill">0 apensos</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-doughnut-wrap">
+                                    <canvas id="chartStatus"></canvas>
+                                    <div class="doughnut-center">
+                                        <strong id="doughnutCenterValue">0%</strong>
+                                        <span id="doughnutCenterLabel">Concluídos</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-card chart-span-8 card--indigo">
+                            <div class="card-header">
+                                <div class="card-title-row">
+                                    <span class="card-icon-badge card-icon-badge--indigo"><i class="ri-building-4-line"></i></span>
+                                    <div>
+                                        <h3>Gargalos e Eficiência por Setor</h3>
+                                        <p class="text-muted">Unidades ordenadas por volume em aberto e taxa de conclusão</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <ul id="rankingList" class="ranking-list exec-sector-list">
+                                    <li class="text-center text-muted">Carregando dados...</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Executive Watchlist -->
+                        <div class="chart-card chart-large card--rose">
+                            <div class="card-header flex-header">
+                                <div class="card-title-row">
+                                    <span class="card-icon-badge card-icon-badge--rose"><i class="ri-alert-line"></i></span>
+                                    <div>
+                                        <h3>Atenção Executiva — Maiores Tempos em Aberto</h3>
+                                        <p class="text-muted">Top 5 processos em andamento com maior tempo aguardando baixa</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="btnDashVerTodosAtrasados" class="btn btn-outline btn-sm">
+                                    Ver Relatório Completo <i class="ri-arrow-right-s-line"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>N° do PA</th>
+                                                <th>Setor / Responsável</th>
+                                                <th>Data Envio</th>
+                                                <th>Tempo em Aberto</th>
+                                                <th>Ações</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyDashCriticos">
+                                            <tr>
+                                                <td colspan="5" class="text-center text-muted py-4">Carregando processos prioritários...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Inserção -->
+                <section id="view-insercao" class="view-section hidden fade-in-up">
+                    <div class="card card-lg card--emerald">
+                        <div class="card-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--emerald"><i class="ri-file-add-line"></i></span>
+                                <div>
+                                    <h3>Registrar Novo Processo (PA)</h3>
+                                    <p class="text-muted">Preencha os dados abaixo para registrar o envio de um PA.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="formInsercao" class="data-form grid-form">
+                                <div class="form-group">
+                                    <label for="insDataEnvio">Data do envio do PA</label>
+                                    <input type="date" id="insDataEnvio" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="insNumPA">N° do PA</label>
+                                    <input type="text" id="insNumPA" required placeholder="Ex: 2026/00123">
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="insEnviadoPara">Enviado o PA Para</label>
+                                    <input type="text" id="insEnviadoPara" required placeholder="Setor ou Responsável">
+                                </div>
+                                <div class="form-group full-width">
+                                    <label>Possui Apenso?</label>
+                                    <div class="radio-group">
+                                        <label class="radio-label">
+                                            <input type="radio" name="insPossuiApenso" value="Não" checked> Não
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="insPossuiApenso" value="Sim"> Sim
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group full-width hidden" id="groupApenso">
+                                    <label for="insApensoDetails">Quais PAs estão apensos?</label>
+                                    <textarea id="insApensoDetails" rows="2"
+                                        placeholder="Liste os números dos processos apensos"></textarea>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="insObs">Observação (Opcional)</label>
+                                    <textarea id="insObs" rows="2" placeholder="Detalhes adicionais sobre a inserção"></textarea>
+                                </div>
+
+                                <div class="form-actions full-width">
+                                    <button type="submit" class="btn btn-primary"><i class="ri-save-line"></i> Registrar Processo</button>
+                                    <button type="reset" class="btn btn-outline">Limpar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Consulta -->
+                <section id="view-consulta" class="view-section hidden fade-in-up">
+                    <div class="card card--indigo">
+                        <div class="card-header flex-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--indigo"><i class="ri-search-2-line"></i></span>
+                                <div>
+                                    <h3>Consultar Processos</h3>
+                                    <p class="text-muted">Busque e liste todos os processos registrados.</p>
+                                </div>
+                            </div>
+                            <div class="search-box">
+                                <i class="ri-search-line"></i>
+                                <input type="text" id="searchPA" placeholder="Buscar por N° do PA ou Apenso...">
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filters">
+                                <div class="search-box" style="margin: 0; min-width: 240px;">
+                                    <i class="ri-building-line"></i>
+                                    <input type="text" id="filterEnviadoPara" placeholder="Filtrar por Enviado Para...">
+                                </div>
+                                <select id="filterStatus" class="input-sm">
+                                    <option value="Todos">Todos (Andamento e Finalizados)</option>
+                                    <option value="Em Andamento">Em Andamento</option>
+                                    <option value="Finalizado">Finalizados/Arquivados</option>
+                                </select>
+                                <button id="btnRefresh" class="btn btn-outline btn-sm"><i class="ri-refresh-line"></i>
+                                    Atualizar</button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="tableProcessos">
+                                    <thead>
+                                        <tr>
+                                            <th>N° do PA</th>
+                                            <th>Data Envio</th>
+                                            <th>Enviado Para</th>
+                                            <th>Apenso</th>
+                                            <th>Status</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyProcessos">
+                                        <!-- Rows will be populated via JS -->
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">Carregando dados...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Pagination Controls -->
+                            <div id="paginationControls" class="pagination-bar">
+                                <span id="paginationInfo" class="text-muted" style="font-size:0.82rem;"></span>
+                                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
+                                    <button id="btnPrevPage" class="btn btn-outline btn-sm" disabled>
+                                        <i class="ri-arrow-left-s-line"></i> Anterior
+                                    </button>
+                                    <div id="paginationPages" style="display:flex; gap:0.25rem;"></div>
+                                    <button id="btnNextPage" class="btn btn-outline btn-sm">
+                                        Próxima <i class="ri-arrow-right-s-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Baixa -->
+                <section id="view-baixa" class="view-section hidden fade-in-up">
+                    <div class="card card-lg card--amber mb-4">
+                        <div class="card-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--amber"><i class="ri-checkbox-circle-line"></i></span>
+                                <div>
+                                    <h3>Dar Baixa em Processo</h3>
+                                    <p class="text-muted">Busque um PA em andamento para registrar seu retorno e finalização.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="search-baixa-wrapper">
+                                <div class="form-group flex-1">
+                                    <label for="baixaSearchNum">Localizar N° do PA</label>
+                                    <div class="input-wrapper">
+                                        <i class="ri-search-line"></i>
+                                        <input type="text" id="baixaSearchNum"
+                                            placeholder="Digite o número exato do PA">
+                                    </div>
+                                </div>
+                                <button id="btnBuscarBaixa" class="btn btn-primary"><i class="ri-search-line"></i> Buscar</button>
+                            </div>
+
+                            <div id="baixaResult" class="baixa-result hidden">
+                                <div class="pa-info-box">
+                                    <h4>Detalhes do PA Encontrado</h4>
+                                    <div class="grid-details">
+                                        <div><strong>N° PA:</strong> <span id="lblBaixaNum"></span></div>
+                                        <div><strong>Data Envio:</strong> <span id="lblBaixaDataEnvio"></span></div>
+                                        <div><strong>Enviado Para:</strong> <span id="lblBaixaEnviadoPara"></span></div>
+                                    </div>
+                                </div>
+
+                                <form id="formBaixa" class="data-form grid-form mt-4">
+                                    <input type="hidden" id="baixaIdRow"> <!-- Hidden reference to the DB row -->
+                                    <div class="form-group">
+                                        <label for="baixaDataRetorno">Data do Retorno</label>
+                                        <input type="date" id="baixaDataRetorno" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="baixaQuemDevolveu">Quem devolveu o PA</label>
+                                        <input type="text" id="baixaQuemDevolveu" required placeholder="Nome ou Setor">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="baixaDestino">Destino do PA</label>
+                                        <input type="text" id="baixaDestino" required
+                                            placeholder="Ex: Arquivo, RH, Setor Contábil">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="baixaObs">Observação (Opcional)</label>
+                                        <textarea id="baixaObs" rows="2"
+                                            placeholder="Detalhes adicionais sobre o retorno"></textarea>
+                                    </div>
+
+                                    <div class="form-actions full-width"
+                                        style="justify-content: space-between; align-items: center;">
+                                        <label class="checkbox-label text-success">
+                                            <input type="checkbox" id="baixaFinalizar" checked>
+                                            <strong>Arquivar/Finalizar este processo</strong>
+                                        </label>
+                                        <div style="display: flex; gap: 0.65rem;">
+                                            <button type="button" id="btnCancelBaixa"
+                                                class="btn btn-outline">Cancelar</button>
+                                            <button type="submit" class="btn btn-primary">Registrar Retorno</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div id="baixaNotFound" class="alert alert-warning hidden mt-4">
+                                <i class="ri-error-warning-line"></i> Nenhum PA em andamento encontrado com este número.
+                            </div>
+
+                            <!-- Pending List -->
+                            <div id="baixaPendingList" class="pending-list-section">
+                                <h4 style="margin-bottom: 1rem;">Processos Pendentes de Baixa</h4>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>N° do PA</th>
+                                                <th>Data Envio</th>
+                                                <th>Enviado Para</th>
+                                                <th>Ação</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyPendingBaixa">
+                                            <tr>
+                                                <td colspan="4" class="text-center text-muted py-4">Carregando dados...
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Usuários -->
+                <section id="view-usuarios" class="view-section hidden fade-in-up">
+                    <div class="card card-lg card--teal mb-4">
+                        <div class="card-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--teal"><i class="ri-user-add-line"></i></span>
+                                <div>
+                                    <h3>Cadastrar Novo Usuário</h3>
+                                    <p class="text-muted">Adicione novos usuários ao sistema. Apenas administradores podem acessar esta função.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="formNovoUsuario" class="data-form grid-form">
+                                <div class="form-group">
+                                    <label for="novoUsuarioNome">Nome do Usuário</label>
+                                    <div class="input-wrapper">
+                                        <i class="ri-user-line"></i>
+                                        <input type="text" id="novoUsuarioNome" required placeholder="Digite o nome de usuário">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="novoUsuarioSenha">Senha</label>
+                                    <div class="input-wrapper">
+                                        <i class="ri-lock-line"></i>
+                                        <input type="password" id="novoUsuarioSenha" required placeholder="Digite a senha">
+                                    </div>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="novoUsuarioPapel">Tipo de Usuário</label>
+                                    <select id="novoUsuarioPapel" required class="select-control">
+                                        <option value="usuario">Usuário Normal</option>
+                                        <option value="administrador">Administrador</option>
+                                        <option value="gerencial">Usuário Gerencial</option>
+                                        <option value="consulta">Consulta</option>
+                                    </select>
+                                </div>
+                                <div class="form-actions full-width">
+                                    <button type="submit" class="btn btn-primary"><i class="ri-user-add-line"></i> Criar Usuário</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Usuários -->
+                    <div class="card card-lg card--teal mt-4">
+                        <div class="card-header flex-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--teal"><i class="ri-team-line"></i></span>
+                                <div>
+                                    <h3>Lista de Usuários</h3>
+                                    <p class="text-muted">Gerencie os usuários cadastrados no sistema.</p>
+                                </div>
+                            </div>
+                            <button id="btnRefreshUsuarios" class="btn btn-outline btn-sm"><i class="ri-refresh-line"></i> Atualizar</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Usuário</th>
+                                            <th>Perfil</th>
+                                            <th>Ação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyUsuarios">
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted py-4">Carregando usuários...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Relatórios -->
+                <section id="view-relatorios" class="view-section hidden fade-in-up">
+                    <div class="report-tabs">
+                        <button id="btnTabRelAtrasados" class="btn btn-primary">PAs &gt; 10 Dias sem Baixa</button>
+                        <button id="btnTabRelResumo" class="btn btn-outline">Resumo de Processos</button>
+                    </div>
+
+                    <div class="card card-lg card--rose mb-4" id="cardRelAtrasados">
+                        <div class="card-header flex-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--rose"><i class="ri-alarm-warning-line"></i></span>
+                                <div>
+                                    <h3>PAs mais de 10 dias sem baixa</h3>
+                                    <p class="text-muted">Processos que estão em andamento há mais de 10 dias.</p>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button id="btnExportarPDF" class="btn btn-pdf btn-sm"><i class="ri-file-pdf-line"></i> Gerar PDF</button>
+                                <button id="btnExportarExcel" class="btn btn-excel btn-sm"><i class="ri-file-excel-line"></i> Gerar Excel</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filters">
+                                <div class="search-box" style="margin: 0; min-width: 240px;">
+                                    <i class="ri-user-search-line"></i>
+                                    <input type="text" id="filterRelatorioResponsavel" placeholder="Filtrar por Responsável...">
+                                </div>
+                                <button id="btnRefreshRelatorio" class="btn btn-outline btn-sm"><i class="ri-refresh-line"></i> Atualizar</button>
+                                <button id="btnLimparFiltroAtrasados" class="btn btn-outline btn-sm"><i class="ri-eraser-line"></i> Limpar</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table" id="tableRelatorio">
+                                    <thead>
+                                        <tr>
+                                            <th>N° do PA</th>
+                                            <th>Data Inserção</th>
+                                            <th>Responsável</th>
+                                            <th>Dias sem Baixa</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyRelatorio">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">Clique no menu para carregar os dados...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card card-lg card--rose mb-4 hidden" id="cardRelResumo">
+                        <div class="card-header">
+                            <div class="card-title-row">
+                                <span class="card-icon-badge card-icon-badge--rose"><i class="ri-bar-chart-box-line"></i></span>
+                                <div>
+                                    <h3>Resumo de Processos (Inseridos vs Baixados)</h3>
+                                    <p class="text-muted">Consulte a quantidade de processos inseridos e baixados em um determinado período.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="formFiltroResumo" class="data-form grid-form" style="margin-bottom: 1.5rem; align-items: flex-end;">
+                                <div class="form-group">
+                                    <label for="resumoDataInicio">Data Inicial</label>
+                                    <input type="date" id="resumoDataInicio" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="resumoDataFim">Data Final</label>
+                                    <input type="date" id="resumoDataFim" required>
+                                </div>
+                                <div class="form-group full-width" style="display: flex; gap: 0.5rem; justify-content: flex-start; flex-wrap: wrap;">
+                                    <button type="submit" class="btn btn-primary"><i class="ri-bar-chart-2-line"></i> Gerar Resumo</button>
+                                    <button type="button" id="btnRefreshResumo" class="btn btn-outline"><i class="ri-refresh-line"></i> Atualizar</button>
+                                    <button type="button" id="btnLimparResumo" class="btn btn-outline"><i class="ri-eraser-line"></i> Limpar</button>
+                                </div>
+                            </form>
+
+                            <div class="dashboard-grid" id="resumoResultados" style="display: none; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1rem;">
+                                <div class="kpi-card kpi-card--blue" style="grid-column: auto;">
+                                    <div class="kpi-icon text-primary"><i class="ri-file-add-fill"></i></div>
+                                    <div class="kpi-info">
+                                        <h4>PAs Inseridos</h4>
+                                        <h2 id="resumoKpiInseridos">0</h2>
+                                    </div>
+                                </div>
+                                <div class="kpi-card kpi-card--emerald" style="grid-column: auto;">
+                                    <div class="kpi-icon text-success"><i class="ri-checkbox-circle-fill"></i></div>
+                                    <div class="kpi-info">
+                                        <h4>PAs Baixados</h4>
+                                        <h2 id="resumoKpiBaixados">0</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="modalSenha" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Trocar Senha</h3>
+                <button id="btnFecharModalSenha" class="btn-close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted" style="font-size: 0.875rem; margin-bottom: 1.25rem;">
+                    A senha deve possuir pelo menos 6 dígitos, podendo combinar letras e números.
+                </p>
+                <form id="formTrocarSenha" class="data-form">
+                    <div class="form-group">
+                        <label for="senhaAtual">Senha Atual</label>
+                        <div class="input-wrapper">
+                            <i class="ri-lock-unlock-line"></i>
+                            <input type="password" id="senhaAtual" required placeholder="Digite sua senha atual">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="novaSenha">Nova Senha</label>
+                        <div class="input-wrapper">
+                            <i class="ri-lock-line"></i>
+                            <input type="password" id="novaSenha" required placeholder="Digite a nova senha">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmarSenha">Confirmar Nova Senha</label>
+                        <div class="input-wrapper">
+                            <i class="ri-lock-password-line"></i>
+                            <input type="password" id="confirmarSenha" required placeholder="Confirme a nova senha">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Salvar Nova
+                        Senha</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alterar Tipo de Usuário Modal -->
+    <div id="modalAlterarPapel" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Alterar Perfil de Usuário</h3>
+                <button id="btnFecharModalPapel" class="btn-close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="formAlterarPapel" class="data-form">
+                    <input type="hidden" id="editPapelUsername">
+                    <div class="form-group full-width">
+                        <label for="editPapelSelect">Novo Tipo de Usuário para <strong id="lblEditPapelUsername" class="text-primary"></strong></label>
+                        <select id="editPapelSelect" required class="select-control">
+                            <option value="usuario">Usuário Normal</option>
+                            <option value="administrador">Administrador</option>
+                            <option value="gerencial">Usuário Gerencial</option>
+                            <option value="consulta">Consulta</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Salvar Alteração</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Observations Modal -->
+    <div id="modalEditarObs" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Alterar Observações</h3>
+                <button id="btnFecharEditarObs" class="btn-close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="formEditarObs" class="data-form">
+                    <input type="hidden" id="editNumPA">
+                    <input type="hidden" id="editObsRowIndex">
+                    <div class="form-group">
+                        <label for="editObsInicial">Observação inicial</label>
+                        <textarea id="editObsInicial" rows="3" placeholder="Digite a observação inicial"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editObsFinal">Observação Final</label>
+                        <textarea id="editObsFinal" rows="3" placeholder="Digite a observação final"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Salvar Alterações</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- PA Details Modal -->
+    <div id="modalDetalhesPA" class="modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>Detalhes do Processo (PA)</h3>
+                <button id="btnFecharDetalhesPA" class="btn-close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="pa-sections-grid">
+                    <!-- Insertion Data -->
+                    <div class="pa-details-section">
+                        <h4><i class="ri-send-plane-line text-primary"></i> Dados de Envio</h4>
+                        <div class="details-grid">
+                            <div class="detail-item">
+                                <span class="detail-label">N° do PA</span>
+                                <span class="detail-value" id="detNumPA">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Data de Envio</span>
+                                <span class="detail-value" id="detDataEnvio">--</span>
+                            </div>
+                            <div class="detail-item full-width">
+                                <span class="detail-label">Enviado Para</span>
+                                <span class="detail-value" id="detEnviadoPara">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Possui Apenso?</span>
+                                <span class="detail-value" id="detPossuiApenso">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Inserido por</span>
+                                <span class="detail-value" id="detRegistradoPor">--</span>
+                            </div>
+                            <div class="detail-item full-width">
+                                <span class="detail-label">Apensos Detalhes</span>
+                                <span class="detail-value text-muted" id="detApensos">Nenhum detalhe</span>
+                            </div>
+                            <div class="detail-item full-width">
+                                <span class="detail-label">Observação inicial</span>
+                                <p class="detail-value text-muted" id="detObsInsercao" style="margin-top:0.25rem;">Nenhuma observação.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Return Data (Baixa) -->
+                    <div class="pa-details-section">
+                        <h4><i class="ri-checkbox-circle-line text-success"></i> Dados de Retorno (Baixa)</h4>
+                        <div class="details-grid">
+                            <div class="detail-item">
+                                <span class="detail-label">Status Atual</span>
+                                <span class="detail-value" id="detStatus"><span class="badge">--</span></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Data Retorno</span>
+                                <span class="detail-value" id="detDataRetorno">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Quem Devolveu</span>
+                                <span class="detail-value" id="detQuemDevolveu">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Destino</span>
+                                <span class="detail-value" id="detDestino">--</span>
+                            </div>
+                            <div class="detail-item full-width">
+                                <span class="detail-label">Baixado / Finalizado por</span>
+                                <span class="detail-value" id="detBaixadoPor">--</span>
+                            </div>
+                            <div class="detail-item full-width">
+                                <span class="detail-label">Observação Final</span>
+                                <p class="detail-value text-muted" id="detObs" style="margin-top:0.25rem;">Nenhuma
+                                    observação.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnCopiarTudo" class="btn btn-outline"><i
+                        class="ri-file-copy-line"></i> Copiar N°</button>
+                <button type="button" class="btn btn-primary"
+                    onclick="document.getElementById('modalDetalhesPA').classList.remove('show');">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Full PA Modal (Admin Only) -->
+    <div id="modalEditarPA" class="modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3><i class="ri-edit-2-line" style="color: var(--primary);"></i> Editar Processo (PA)</h3>
+                <button id="btnFecharEditarPA" class="btn-close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning" style="margin-bottom: 1.25rem;">
+                    <i class="ri-shield-keyhole-line" style="font-size:1.1rem;"></i>
+                    <span>Acesso restrito — apenas <strong>Administradores</strong> podem editar registros.</span>
+                </div>
+                <form id="formEditarPA" class="data-form grid-form">
+                    <input type="hidden" id="editPANumOriginal">
+                    <input type="hidden" id="editPARowIndex">
+                    <div class="form-group">
+                        <label for="editPADataEnvio">Data do Envio</label>
+                        <input type="date" id="editPADataEnvio" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPANumPA">N° do PA</label>
+                        <input type="text" id="editPANumPA" required placeholder="Ex: 2026/00123">
+                    </div>
+                    <div class="form-group">
+                        <label for="editPAEnviadoPara">Enviado Para</label>
+                        <input type="text" id="editPAEnviadoPara" required placeholder="Setor ou Responsável">
+                    </div>
+                    <div class="form-group">
+                        <label for="editPAStatus">Status</label>
+                        <select id="editPAStatus" required class="select-control">
+                            <option value="Em Andamento">Em Andamento</option>
+                            <option value="Finalizado">Finalizado/Arquivado</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Possui Apenso?</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="editPAPossuiApenso" value="Não" checked> Não
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="editPAPossuiApenso" value="Sim"> Sim
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group full-width hidden" id="editGroupApenso">
+                        <label for="editPAApensoDetails">Quais PAs estão apensos?</label>
+                        <textarea id="editPAApensoDetails" rows="2" placeholder="Liste os números dos processos apensos"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="editPAObsInicial">Observação Inicial</label>
+                        <textarea id="editPAObsInicial" rows="2" placeholder="Observação do envio"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="editPAObsFinal">Observação Final</label>
+                        <textarea id="editPAObsFinal" rows="2" placeholder="Observação de retorno/baixa"></textarea>
+                    </div>
+                    <div class="form-actions full-width" style="margin-top:0.5rem;">
+                        <button type="submit" class="btn btn-primary"><i class="ri-save-line"></i> Salvar Alterações</button>
+                        <button type="button" id="btnCancelarEditarPA" class="btn btn-outline">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=9"></script>
+</body>
+
+</html>
